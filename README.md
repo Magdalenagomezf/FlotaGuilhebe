@@ -6,7 +6,7 @@ Monorepo con una API en Go (`backend/`) y una PWA en Vite + React + Tailwind (`f
 
 ## Requisitos
 
-- Go 1.24 o superior
+- Go 1.26 o superior (si tenés una versión anterior, Go descarga la correcta solo)
 - Node.js 22 o superior
 - Docker con Docker Compose
 - `make` (en Windows: `winget install ezwinports.make`, o usar los comandos de abajo a mano)
@@ -16,7 +16,7 @@ Monorepo con una API en Go (`backend/`) y una PWA en Vite + React + Tailwind (`f
 ```sh
 make db          # PostgreSQL en localhost:5433 (usuario, clave y base: flota)
 make migrate     # crea o actualiza las tablas
-make dev-back    # API en http://localhost:8080
+make dev-back    # API en http://localhost:8080 (aplica las migraciones al arrancar)
 make dev-front   # App en http://localhost:5173 (las llamadas a /api van a la API)
 ```
 
@@ -41,7 +41,8 @@ Sin `make`:
 | `make dev-front`| `cd frontend && npm run dev`                 |
 | `make lint`    | `docker run --rm -v "<ruta-al-repo>/backend:/app" -w /app golangci/golangci-lint:v2.16.0 golangci-lint run ./...` |
 | `make test`    | `cd backend && TEST_DATABASE_URL=postgres://flota:flota@localhost:5433/postgres?sslmode=disable go test ./...` |
-| `make build`   | `cd frontend && npm ci && npm run build`, luego `cd backend && go build -o bin/server ./cmd/server` |
+| `make build`   | `cd frontend && npm ci && npm run build`, copiar `frontend/dist/` a `backend/web/dist/`, luego `cd backend && go build -o bin/server ./cmd/server` |
+| `make docker`  | `docker build -t flota-guilhebe .` |
 
 ## Base de datos
 
@@ -54,12 +55,24 @@ Sin `make`:
 
 `make test` corre los tests unitarios y los de integración contra la base. Los de integración crean una base temporal en el Postgres local (`make db` tiene que estar levantado) y la borran al terminar. Si `TEST_DATABASE_URL` no está definida, se saltean; con `go test -short ./...` también.
 
+## Imagen Docker (producción)
+
+Un solo `Dockerfile` en la raíz compila el frontend, lo embebe en el binario de Go y produce una imagen chica (~26 MB, sin shell, usuario no root).
+
+```sh
+docker build -t flota-guilhebe .
+docker run -p 8080:8080 -e DATABASE_URL=postgres://usuario:clave@host:5432/base flota-guilhebe
+```
+
+Al arrancar, la app aplica las migraciones pendientes y sirve la API en `/api/v1` y la app en el resto de las rutas. Solo necesita `DATABASE_URL` (y `PORT` si el hosting lo exige).
+
 ## CI
 
 Cada PR y cada push a `main` corren [GitHub Actions](.github/workflows/ci.yml):
 
 - **Backend:** lint (golangci-lint), chequeo de que el código de sqlc esté regenerado y los tests de Go con un PostgreSQL de servicio.
 - **Frontend:** `npm ci` y `npm run build` (incluye el chequeo de tipos de TypeScript).
+- **Docker:** construye la imagen de producción.
 
 ## Configuración
 
@@ -81,9 +94,11 @@ backend/
   internal/config/   # configuración por variables de entorno
   internal/database/ # conexión y migraciones
   internal/db/       # código generado por sqlc
-  internal/servidor/ # rutas HTTP (/api/v1)
+  internal/servidor/ # rutas HTTP (/api/v1) y la app embebida
+  web/               # embebe el build del frontend (web/dist)
 frontend/
   src/               # app React
+Dockerfile           # imagen de producción
 docker-compose.yml   # PostgreSQL para desarrollo
 ```
 

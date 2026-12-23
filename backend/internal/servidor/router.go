@@ -3,6 +3,7 @@ package servidor
 
 import (
 	"encoding/json"
+	"io/fs"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -10,15 +11,20 @@ import (
 )
 
 // NewRouter returns the HTTP handler with every /api/v1 route mounted.
-func NewRouter() http.Handler {
+// Any other path is served from web, the built frontend.
+func NewRouter(web fs.FS) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+	r.Use(middleware.GetHead) // answer HEAD with the matching GET route
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/salud", salud)
 	})
+	// API paths never fall back to the app.
+	r.Handle("/api/*", http.NotFoundHandler())
+	r.Get("/*", frontend(web))
 	return r
 }
 

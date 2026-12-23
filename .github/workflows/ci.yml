@@ -73,3 +73,11 @@ jobs:
       - run: npm ci
       - name: Type-check and build
         run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the production image
+        run: docker build -t flota-guilhebe .

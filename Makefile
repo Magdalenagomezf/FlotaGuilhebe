@@ -1,6 +1,6 @@
 TEST_DATABASE_URL ?= postgres://flota:flota@localhost:5433/postgres?sslmode=disable
 
-.PHONY: help db db-down migrate migrate-down migrate-status sqlc lint dev-back dev-front test build
+.PHONY: help db db-down migrate migrate-down migrate-status sqlc lint dev-back dev-front test build docker
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -35,6 +35,11 @@ dev-front: ## Run Vite with hot reload on :5173 (proxies /api to :8080)
 test: ## Run the backend tests, including database integration tests
 	cd backend && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
 
-build: ## Build the frontend and the Go binary
+build: ## Build the frontend, embed it and build the Go binary
 	cd frontend && npm ci && npm run build
+	rm -rf backend/web/dist/assets backend/web/dist/index.html
+	cp -r frontend/dist/. backend/web/dist/
 	cd backend && go build -o bin/server ./cmd/server
+
+docker: ## Build the production Docker image
+	docker build -t flota-guilhebe .

@@ -1,0 +1,10 @@
+.git
+.github
+**/node_modules
+frontend/dist
+backend/bin
+backend/web/dist/*
+!backend/web/dist/.gitkeep
+*.pdf
+.env
+.atl
