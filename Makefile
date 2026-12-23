@@ -1,4 +1,6 @@
-.PHONY: help db db-down dev-back dev-front test build
+TEST_DATABASE_URL ?= postgres://flota:flota@localhost:5433/postgres?sslmode=disable
+
+.PHONY: help db db-down migrate migrate-down migrate-status sqlc dev-back dev-front test build
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -9,14 +11,26 @@ db: ## Start the local PostgreSQL in the background
 db-down: ## Stop the local PostgreSQL
 	docker compose down
 
+migrate: ## Apply pending database migrations
+	cd backend && go run ./cmd/migrate up
+
+migrate-down: ## Roll back the last database migration
+	cd backend && go run ./cmd/migrate down
+
+migrate-status: ## Show which migrations are applied
+	cd backend && go run ./cmd/migrate status
+
+sqlc: ## Regenerate Go code from backend/db/queries (runs sqlc in Docker)
+	docker run --rm -v "$(CURDIR)/backend:/src" -w /src sqlc/sqlc:1.31.1 generate
+
 dev-back: ## Run the Go API on :8080
 	cd backend && go run ./cmd/server
 
 dev-front: ## Run Vite with hot reload on :5173 (proxies /api to :8080)
 	cd frontend && npm run dev
 
-test: ## Run the backend tests
-	cd backend && go test ./...
+test: ## Run the backend tests, including database integration tests
+	cd backend && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
 
 build: ## Build the frontend and the Go binary
 	cd frontend && npm ci && npm run build
