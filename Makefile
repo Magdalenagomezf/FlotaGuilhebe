@@ -1,6 +1,6 @@
 TEST_DATABASE_URL ?= postgres://flota:flota@localhost:5433/postgres?sslmode=disable
 
-.PHONY: help db db-down migrate migrate-down migrate-status sqlc dev-back dev-front test build
+.PHONY: help db db-down migrate migrate-down migrate-status sqlc lint dev-back dev-front test build
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -22,6 +22,9 @@ migrate-status: ## Show which migrations are applied
 
 sqlc: ## Regenerate Go code from backend/db/queries (runs sqlc in Docker)
 	docker run --rm -v "$(CURDIR)/backend:/src" -w /src sqlc/sqlc:1.31.1 generate
+
+lint: ## Lint the Go code (runs golangci-lint in Docker)
+	docker run --rm -v "$(CURDIR)/backend:/app" -w /app golangci/golangci-lint:v2.16.0 golangci-lint run ./...
 
 dev-back: ## Run the Go API on :8080
 	cd backend && go run ./cmd/server

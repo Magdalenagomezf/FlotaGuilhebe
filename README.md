@@ -39,6 +39,7 @@ Sin `make`:
 | `make sqlc`    | `docker run --rm -v "<ruta-al-repo>/backend:/src" -w /src sqlc/sqlc:1.31.1 generate` |
 | `make dev-back`| `cd backend && go run ./cmd/server`           |
 | `make dev-front`| `cd frontend && npm run dev`                 |
+| `make lint`    | `docker run --rm -v "<ruta-al-repo>/backend:/app" -w /app golangci/golangci-lint:v2.16.0 golangci-lint run ./...` |
 | `make test`    | `cd backend && TEST_DATABASE_URL=postgres://flota:flota@localhost:5433/postgres?sslmode=disable go test ./...` |
 | `make build`   | `cd frontend && npm ci && npm run build`, luego `cd backend && go build -o bin/server ./cmd/server` |
 
@@ -52,6 +53,13 @@ Sin `make`:
 ## Tests
 
 `make test` corre los tests unitarios y los de integración contra la base. Los de integración crean una base temporal en el Postgres local (`make db` tiene que estar levantado) y la borran al terminar. Si `TEST_DATABASE_URL` no está definida, se saltean; con `go test -short ./...` también.
+
+## CI
+
+Cada PR y cada push a `main` corren [GitHub Actions](.github/workflows/ci.yml):
+
+- **Backend:** lint (golangci-lint), chequeo de que el código de sqlc esté regenerado y los tests de Go con un PostgreSQL de servicio.
+- **Frontend:** `npm ci` y `npm run build` (incluye el chequeo de tipos de TypeScript).
 
 ## Configuración
 
