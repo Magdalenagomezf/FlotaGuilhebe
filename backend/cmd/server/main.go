@@ -34,6 +34,8 @@ func run() error {
 	if err := database.Migrate(ctx, cfg.DatabaseURL); err != nil {
 		return err
 	}
+	// For now the pool only proves the database answers before we start listening;
+	// the domain handlers will receive it as they are added (Sprint 1 onwards).
 	pool, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
