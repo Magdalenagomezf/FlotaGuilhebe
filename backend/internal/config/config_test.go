@@ -17,7 +17,7 @@ func TestLoad(t *testing.T) {
 			name:      "defaults when nothing is set",
 			env:       map[string]string{"PORT": "", "DATABASE_URL": ""},
 			wantAddr:  ":8080",
-			wantDBURL: "postgres://flota:flota@localhost:5432/flota?sslmode=disable",
+			wantDBURL: "postgres://flota:flota@localhost:5433/flota?sslmode=disable",
 		},
 		{
 			name:      "values from the environment win",

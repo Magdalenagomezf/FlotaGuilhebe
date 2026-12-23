@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: flota
       POSTGRES_DB: flota
     ports:
-      - "5432:5432"
+      - "5433:5432" # 5433 on the host to avoid clashing with other local Postgres
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

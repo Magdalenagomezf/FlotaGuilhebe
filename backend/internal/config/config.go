@@ -3,7 +3,7 @@ package config
 
 import "os"
 
-const defaultDatabaseURL = "postgres://flota:flota@localhost:5432/flota?sslmode=disable"
+const defaultDatabaseURL = "postgres://flota:flota@localhost:5433/flota?sslmode=disable"
 
 // Config holds the settings the server needs to start.
 type Config struct {

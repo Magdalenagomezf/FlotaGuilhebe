@@ -14,7 +14,7 @@ Monorepo con una API en Go (`backend/`) y una PWA en Vite + React + Tailwind (`f
 ## Levantar el entorno local
 
 ```sh
-make db          # PostgreSQL en localhost:5432 (usuario, clave y base: flota)
+make db          # PostgreSQL en localhost:5433 (usuario, clave y base: flota)
 make dev-back    # API en http://localhost:8080
 make dev-front   # App en http://localhost:5173 (las llamadas a /api van a la API)
 ```
@@ -44,7 +44,7 @@ La API lee variables de entorno (ver `.env.example`):
 | Variable       | Por defecto                                                   |
 | -------------- | ------------------------------------------------------------- |
 | `PORT`         | `8080`                                                        |
-| `DATABASE_URL` | `postgres://flota:flota@localhost:5432/flota?sslmode=disable` |
+| `DATABASE_URL` | `postgres://flota:flota@localhost:5433/flota?sslmode=disable` |
 
 ## Estructura
 
