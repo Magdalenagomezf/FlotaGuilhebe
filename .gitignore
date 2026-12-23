@@ -3,6 +3,9 @@
 
 # Go
 backend/bin/
+# Frontend build copied in for embedding; only the placeholder is tracked
+backend/web/dist/*
+!backend/web/dist/.gitkeep
 
 # Frontend
 frontend/node_modules/
