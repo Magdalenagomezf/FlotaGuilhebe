@@ -13,3 +13,9 @@ frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Private design docs and one-off scripts: the repo is public
+*.pdf
+crear_backlog.py
+BACKLOG.md
+.atl/
