@@ -13,8 +13,9 @@ import (
 
 // spa mimics a built frontend: an index.html plus a hashed asset.
 var spa = fstest.MapFS{
-	"index.html":          {Data: []byte("<html>app</html>")},
-	"assets/index-abc.js": {Data: []byte("console.log(1)")},
+	"index.html":           {Data: []byte("<html>app</html>")},
+	"assets/index-abc.js":  {Data: []byte("console.log(1)")},
+	"manifest.webmanifest": {Data: []byte(`{"name":"Flota"}`)},
 }
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
@@ -105,5 +106,17 @@ func TestHeadRequestsAreAnswered(t *testing.T) {
 				t.Fatalf("HEAD %s status = %d, want %d", path, rec.Code, http.StatusOK)
 			}
 		})
+	}
+}
+
+func TestManifestContentType(t *testing.T) {
+	// Browsers need the right type to treat the app as installable (PWA).
+	rec := get(t, servidor.NewRouter(spa), "/manifest.webmanifest")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "application/manifest+json" {
+		t.Errorf("Content-Type = %q, want application/manifest+json", ct)
 	}
 }
