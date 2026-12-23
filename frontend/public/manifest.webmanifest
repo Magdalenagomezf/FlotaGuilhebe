@@ -1,0 +1,17 @@
+{
+  "name": "Guilhebe · Mantenimiento de flota",
+  "short_name": "Flota",
+  "description": "Mantenimiento, vencimientos y gastos de la flota de camiones de Guilhebe.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0f0ec",
+  "theme_color": "#f0f0ec",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

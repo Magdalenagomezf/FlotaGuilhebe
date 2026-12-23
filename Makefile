@@ -32,8 +32,9 @@ dev-back: ## Run the Go API on :8080
 dev-front: ## Run Vite with hot reload on :5173 (proxies /api to :8080)
 	cd frontend && npm run dev
 
-test: ## Run the backend tests, including database integration tests
+test: ## Run backend (including database integration) and frontend tests
 	cd backend && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
+	cd frontend && npm test
 
 build: ## Build the frontend, embed it and build the Go binary
 	cd frontend && npm ci && npm run build

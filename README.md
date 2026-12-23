@@ -40,7 +40,7 @@ Sin `make`:
 | `make dev-back`| `cd backend && go run ./cmd/server`           |
 | `make dev-front`| `cd frontend && npm run dev`                 |
 | `make lint`    | `docker run --rm -v "<ruta-al-repo>/backend:/app" -w /app golangci/golangci-lint:v2.16.0 golangci-lint run ./...` |
-| `make test`    | `cd backend && TEST_DATABASE_URL=postgres://flota:flota@localhost:5433/postgres?sslmode=disable go test ./...` |
+| `make test`    | `cd backend && TEST_DATABASE_URL=postgres://flota:flota@localhost:5433/postgres?sslmode=disable go test ./...`, luego `cd frontend && npm test` |
 | `make build`   | `cd frontend && npm ci && npm run build`, copiar `frontend/dist/` a `backend/web/dist/`, luego `cd backend && go build -o bin/server ./cmd/server` |
 | `make docker`  | `docker build -t flota-guilhebe .` |
 
@@ -51,9 +51,17 @@ Sin `make`:
 - Las consultas viven en `backend/db/queries/`. Después de cambiarlas, corré `make sqlc`: [sqlc](https://sqlc.dev) genera el código Go en `backend/internal/db/` (no se edita a mano). Corre en Docker porque en Windows no compila fácil.
 - Todas las fechas se guardan como `timestamptz` (UTC).
 
+## Diseño (frontend)
+
+- Los colores y tipografías de los prototipos están como tokens de Tailwind en `frontend/src/index.css` (`bg-sand`, `text-ink`, `text-muted`, `bg-brand-600`, `text-danger-700`, `bg-warning-50`, `font-display`, `rounded-card`, etc.). Usá siempre los tokens, nunca colores sueltos.
+- Tipografías: Space Grotesk para títulos e Inter para el texto, incluidas en el build (no dependen de Google Fonts).
+- Componentes base en `frontend/src/components/ui/`: `Card`, `Chip` y `Button`.
+- Navegación: en el celular, barra inferior con Inicio, Flota, Cargar y Vencimientos; en la computadora (desde 1024 px), menú lateral con las mismas secciones. Las secciones se definen una sola vez en `components/layout/sections.ts`.
+- La app se puede instalar en el celular: `public/manifest.webmanifest` + íconos en `public/icons/`.
+
 ## Tests
 
-`make test` corre los tests unitarios y los de integración contra la base. Los de integración crean una base temporal en el Postgres local (`make db` tiene que estar levantado) y la borran al terminar. Si `TEST_DATABASE_URL` no está definida, se saltean; con `go test -short ./...` también.
+`make test` corre los tests del backend (unitarios y de integración contra la base) y los del frontend (Vitest + Testing Library, `cd frontend && npm test`). Los de integración crean una base temporal en el Postgres local (`make db` tiene que estar levantado) y la borran al terminar. Si `TEST_DATABASE_URL` no está definida, se saltean; con `go test -short ./...` también.
 
 ## Imagen Docker (producción)
 
@@ -71,7 +79,7 @@ Al arrancar, la app aplica las migraciones pendientes y sirve la API en `/api/v1
 Cada PR y cada push a `main` corren [GitHub Actions](.github/workflows/ci.yml):
 
 - **Backend:** lint (golangci-lint), chequeo de que el código de sqlc esté regenerado y los tests de Go con un PostgreSQL de servicio.
-- **Frontend:** `npm ci` y `npm run build` (incluye el chequeo de tipos de TypeScript).
+- **Frontend:** `npm ci`, `npm test` y `npm run build` (incluye el chequeo de tipos de TypeScript).
 - **Docker:** construye la imagen de producción.
 
 ## Configuración
@@ -97,7 +105,11 @@ backend/
   internal/servidor/ # rutas HTTP (/api/v1) y la app embebida
   web/               # embebe el build del frontend (web/dist)
 frontend/
-  src/               # app React
+  public/            # manifest, íconos y favicon
+  src/components/ui/     # componentes base (Card, Chip, Button)
+  src/components/layout/ # navegación y estructura común
+  src/pages/         # una página por sección
+  src/routes.tsx     # rutas de la app
 Dockerfile           # imagen de producción
 docker-compose.yml   # PostgreSQL para desarrollo
 ```

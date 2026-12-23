@@ -56,7 +56,7 @@ jobs:
         run: go test -race -count=1 ./...
 
   frontend:
-    name: Frontend (build)
+    name: Frontend (build)  # keep this name: it is a required check on main
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -71,6 +71,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - run: npm ci
+      - name: Test
+        run: npm test
       - name: Type-check and build
         run: npm run build
 

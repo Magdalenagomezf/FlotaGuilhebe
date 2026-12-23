@@ -3,11 +3,18 @@ package servidor
 import (
 	"bytes"
 	"io/fs"
+	"mime"
 	"net/http"
 	"path"
 	"strings"
 	"time"
 )
+
+// Go's built-in MIME table lacks the PWA manifest, and the distroless image
+// has no /etc/mime.types to fall back on.
+func init() {
+	_ = mime.AddExtensionType(".webmanifest", "application/manifest+json")
+}
 
 // frontend serves the built single-page app. Existing files are served as is;
 // any other path gets index.html so client-side routes work on reload.
