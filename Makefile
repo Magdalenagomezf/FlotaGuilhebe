@@ -38,7 +38,7 @@ test: ## Run backend (including database integration) and frontend tests
 
 build: ## Build the frontend, embed it and build the Go binary
 	cd frontend && npm ci && npm run build
-	rm -rf backend/web/dist/assets backend/web/dist/index.html
+	find backend/web/dist -mindepth 1 ! -name .gitkeep -delete
 	cp -r frontend/dist/. backend/web/dist/
 	cd backend && go build -o bin/server ./cmd/server
 
