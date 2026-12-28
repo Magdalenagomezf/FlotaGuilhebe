@@ -43,7 +43,7 @@ func TestSalud(t *testing.T) {
 }
 
 func TestUnknownAPIRouteReturns404(t *testing.T) {
-	for _, path := range []string{"/api/v1/no-existe", "/api/v2/salud"} {
+	for _, path := range []string{"/api/v1/no-existe", "/api/v2/salud", "/api"} {
 		t.Run(path, func(t *testing.T) {
 			rec := get(t, servidor.NewRouter(spa), path)
 
@@ -105,5 +105,18 @@ func TestHeadRequestsAreAnswered(t *testing.T) {
 				t.Fatalf("HEAD %s status = %d, want %d", path, rec.Code, http.StatusOK)
 			}
 		})
+	}
+}
+
+func TestMissingAssetReturns404(t *testing.T) {
+	// After a redeploy, a page from the previous build may ask for an old hashed
+	// file. Answering with index.html would make the browser parse HTML as JS.
+	rec := get(t, servidor.NewRouter(spa), "/assets/index-old.js")
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
+	}
+	if body := rec.Body.String(); body == "<html>app</html>" {
+		t.Errorf("missing asset must not fall back to the app")
 	}
 }

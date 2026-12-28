@@ -22,7 +22,8 @@ func NewRouter(web fs.FS) http.Handler {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/salud", salud)
 	})
-	// API paths never fall back to the app.
+	// Unknown paths under /api get a plain 404 instead of the app.
+	r.Handle("/api", http.NotFoundHandler())
 	r.Handle("/api/*", http.NotFoundHandler())
 	r.Get("/*", frontend(web))
 	return r

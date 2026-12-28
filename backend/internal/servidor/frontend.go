@@ -10,7 +10,7 @@ import (
 )
 
 // frontend serves the built single-page app. Existing files are served as is;
-// any other path gets index.html so client-side routes work on reload.
+// any other path outside assets/ gets index.html so client-side routes work on reload.
 // Files under assets/ have hashed names, so they can be cached for a year.
 func frontend(files fs.FS) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -21,6 +21,12 @@ func frontend(files fs.FS) http.HandlerFunc {
 
 		data, err := readFile(files, name)
 		if err != nil {
+			// A missing hashed file is a real 404: serving index.html would make
+			// the browser parse HTML as JS or CSS after a redeploy.
+			if strings.HasPrefix(name, "assets/") {
+				http.NotFound(w, r)
+				return
+			}
 			name = "index.html"
 			if data, err = readFile(files, name); err != nil {
 				http.NotFound(w, r)
