@@ -1,1 +1,47 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
 @import "tailwindcss";
+
+/* Design tokens measured from the prototypes (Prototipos — App de flota Guilhebe). */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", ui-sans-serif, sans-serif;
+
+  /* Surfaces */
+  --color-sand: #f0f0ec; /* page background */
+  --color-surface: #ffffff; /* cards, inputs, menus */
+  --color-line: #e8e4dc; /* card borders and dividers */
+  --color-track: #e8e6e1; /* progress tracks, segmented control background */
+
+  /* Text */
+  --color-ink: #142018; /* headings, primary text, dark buttons */
+  --color-muted: #5a605a; /* secondary text */
+
+  /* Brand */
+  --color-brand-50: #e4ece4; /* active menu item, "Operativo" chip */
+  --color-brand-600: #1c7048; /* primary buttons, highlight card, active icons */
+  --color-brand-700: #125a36; /* hover */
+
+  /* Status */
+  --color-danger-50: #fcece8;
+  --color-danger-600: #b42318; /* bars, outlines */
+  --color-danger-700: #a2180c; /* text */
+  --color-warning-50: #fcf0d8;
+  --color-warning-500: #c88a18; /* bars */
+  --color-warning-700: #7e4200; /* text */
+
+  --radius-card: 1.5rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-sand);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+}
