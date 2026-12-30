@@ -29,7 +29,7 @@ func (f fakeSesiones) Vigente(context.Context, string) (bool, error)  { return f
 func (f fakeSesiones) Cerrar(context.Context, string) error           { return nil }
 
 func newRouter(web fs.FS, sesionAbierta bool) http.Handler {
-	return servidor.NewRouter(web, acceso.NewHandler(fakeSesiones{sesionAbierta}))
+	return servidor.NewRouter(web, acceso.NewHandler(fakeSesiones{sesionAbierta}, 0))
 }
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {

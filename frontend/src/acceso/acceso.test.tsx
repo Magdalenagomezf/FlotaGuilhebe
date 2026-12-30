@@ -73,6 +73,33 @@ describe("login", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos conectar");
   });
 
+  it("asks to wait after too many attempts", async () => {
+    falla = { path: "/auth/login", status: 429 };
+    renderAt("/");
+    await entrar("otra");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Demasiados intentos. Probá de nuevo en unos minutos.",
+    );
+  });
+
+  it("shows that it is loading and offers to retry when the check hangs", async () => {
+    const limite = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limite.signal);
+    vi.stubGlobal(
+      "fetch",
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+    );
+    renderAt("/");
+    expect(await screen.findByRole("status")).toHaveTextContent("Cargando");
+    act(() => limite.abort());
+    expect(await screen.findByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    timeout.mockRestore();
+  });
+
   it("offers to retry when the session cannot be checked", async () => {
     abierta = true;
     falla = { path: "/auth/sesion", status: 0 };

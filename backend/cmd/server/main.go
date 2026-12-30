@@ -26,7 +26,10 @@ func main() {
 }
 
 func run() error {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -48,7 +51,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           servidor.NewRouter(web.Files(), acceso.NewHandler(sesiones)),
+		Handler:           servidor.NewRouter(web.Files(), acceso.NewHandler(sesiones, cfg.TrustedProxies)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

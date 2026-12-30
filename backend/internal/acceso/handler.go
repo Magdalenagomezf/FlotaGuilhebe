@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/Magdalenagomezf/FlotaGuilhebe/backend/internal/respuesta"
 )
@@ -14,6 +17,9 @@ const (
 	cookieSesion = "sesion"
 	// maxBody is plenty for a login request, in bytes.
 	maxBody = 4 << 10
+	// maxSimultaneos is how many passwords are checked at once. bcrypt is slow
+	// on purpose, so without a limit many logins could take all the CPU.
+	maxSimultaneos = 4
 )
 
 // Sesiones is what the HTTP layer needs from the service.
@@ -25,12 +31,23 @@ type Sesiones interface {
 
 // Handler exposes the sessions over HTTP.
 type Handler struct {
-	sesiones Sesiones
+	sesiones    Sesiones
+	proxies     int
+	intentos    *limitador
+	turnos      chan struct{} // one slot per password being checked
+	esperaTurno time.Duration
 }
 
-// NewHandler returns a Handler backed by sesiones.
-func NewHandler(sesiones Sesiones) *Handler {
-	return &Handler{sesiones: sesiones}
+// NewHandler returns a Handler backed by sesiones. proxies is how many trusted
+// proxies sit in front of the app.
+func NewHandler(sesiones Sesiones, proxies int) *Handler {
+	return &Handler{
+		sesiones:    sesiones,
+		proxies:     proxies,
+		intentos:    nuevoLimitador(),
+		turnos:      make(chan struct{}, maxSimultaneos),
+		esperaTurno: 5 * time.Second,
+	}
 }
 
 // Login opens a session when the password is right and sets its cookie.
@@ -42,18 +59,49 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		respuesta.Error(w, http.StatusBadRequest, "Pedido inválido")
 		return
 	}
+
+	origen := conexion(r, h.proxies)
+	if espera, ok := h.intentos.reservar(origen); !ok {
+		slog.WarnContext(r.Context(), "login blocked: too many wrong passwords", "origen", origen)
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(espera.Seconds()))))
+		respuesta.Error(w, http.StatusTooManyRequests, "Demasiados intentos. Probá de nuevo en unos minutos.")
+		return
+	}
+	if !h.tomarTurno(r.Context()) {
+		h.intentos.devolver(origen)
+		respuesta.Error(w, http.StatusServiceUnavailable, "Servidor ocupado")
+		return
+	}
+	defer h.dejarTurno()
+
 	token, err := h.sesiones.Entrar(r.Context(), body.Password)
 	if errors.Is(err, ErrPasswordIncorrecta) {
 		respuesta.Error(w, http.StatusUnauthorized, "Contraseña incorrecta")
 		return
 	}
 	if err != nil {
+		h.intentos.devolver(origen)
 		errorInterno(w, r, err)
 		return
 	}
+	h.intentos.olvidar(origen)
 	http.SetCookie(w, nuevaCookie(token, int(duracionSesion.Seconds())))
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// tomarTurno waits for a slot to check a password and reports whether it got one.
+func (h *Handler) tomarTurno(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, h.esperaTurno)
+	defer cancel()
+	select {
+	case h.turnos <- struct{}{}:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func (h *Handler) dejarTurno() { <-h.turnos }
 
 // Logout closes the current session. It must run behind RequerirSesion.
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {

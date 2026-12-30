@@ -19,7 +19,11 @@ func main() {
 		command = os.Args[1]
 	}
 
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	if err := database.RunGoose(context.Background(), cfg.DatabaseURL, command, os.Args[min(2, len(os.Args)):]...); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
