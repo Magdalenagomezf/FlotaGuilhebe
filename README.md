@@ -20,6 +20,8 @@ make dev-back    # API en http://localhost:8080 (aplica las migraciones al arran
 make dev-front   # App en http://localhost:5173 (las llamadas a /api van a la API)
 ```
 
+Para entrar a la app en local, la contraseña es `flota` (`make dev-back APP_PASSWORD=otra` la cambia).
+
 La primera vez, instalá las dependencias del frontend con `cd frontend && npm install`.
 
 Para comprobar que la API está viva:
@@ -37,7 +39,7 @@ Sin `make`:
 | `make migrate-down` | `cd backend && go run ./cmd/migrate down` |
 | `make migrate-status` | `cd backend && go run ./cmd/migrate status` |
 | `make sqlc`    | `docker run --rm -v "<ruta-al-repo>/backend:/src" -w /src sqlc/sqlc:1.31.1 generate` |
-| `make dev-back`| `cd backend && go run ./cmd/server`           |
+| `make dev-back`| `cd backend && APP_PASSWORD=flota go run ./cmd/server` |
 | `make dev-front`| `cd frontend && npm run dev`                 |
 | `make lint`    | `docker run --rm -v "<ruta-al-repo>/backend:/app" -w /app golangci/golangci-lint:v2.16.0 golangci-lint run ./...` |
 | `make test`    | `cd backend && TEST_DATABASE_URL=postgres://flota:flota@localhost:5433/postgres?sslmode=disable go test ./...`, luego `cd frontend && npm test` |
@@ -59,6 +61,15 @@ Sin `make`:
 - Navegación: en el celular, barra inferior con Inicio, Flota, Cargar y Vencimientos; en la computadora (desde 1024 px), menú lateral con las mismas secciones. Las secciones se definen una sola vez en `components/layout/sections.ts`.
 - La app se puede instalar en el celular: `public/manifest.webmanifest` + íconos en `public/icons/`.
 
+## Acceso
+
+- Se entra con una contraseña única, la de la variable `APP_PASSWORD`. Al arrancar, la API guarda su hash (bcrypt) en la tabla `configuracion`.
+- **Para cambiar la contraseña:** cambiá `APP_PASSWORD` y reiniciá la API. Se cierran todas las sesiones abiertas.
+- La primera vez, sin `APP_PASSWORD` la API no arranca. Después, si falta, sigue valiendo la contraseña guardada.
+- La sesión dura 180 días en cada dispositivo (cookie `HttpOnly`, `Secure` y `SameSite=Lax`). En la base solo se guarda el hash del token.
+- Todo lo que está bajo `/api` responde 401 sin sesión, salvo `GET /api/v1/salud` y `POST /api/v1/auth/login`. Los endpoints nuevos van dentro del grupo con sesión en `internal/servidor/router.go`.
+- En el frontend, las llamadas a la API se hacen con `api()` de `src/api/cliente.ts`: si la sesión se cerró, la app vuelve sola al login.
+
 ## Tests
 
 `make test` corre los tests del backend (unitarios y de integración contra la base) y los del frontend (Vitest + Testing Library, `cd frontend && npm test`). Los de integración crean una base temporal en el Postgres local (`make db` tiene que estar levantado) y la borran al terminar. Si `TEST_DATABASE_URL` no está definida, se saltean; con `go test -short ./...` también.
@@ -69,10 +80,10 @@ Un solo `Dockerfile` en la raíz compila el frontend, lo embebe en el binario de
 
 ```sh
 docker build -t flota-guilhebe .
-docker run -p 8080:8080 -e DATABASE_URL=postgres://usuario:clave@host:5432/base flota-guilhebe
+docker run -p 8080:8080 -e DATABASE_URL=postgres://usuario:clave@host:5432/base -e APP_PASSWORD=contraseña flota-guilhebe
 ```
 
-Al arrancar, la app aplica las migraciones pendientes y sirve la API en `/api/v1` y la app en el resto de las rutas. Solo necesita `DATABASE_URL` (y `PORT` si el hosting lo exige).
+Al arrancar, la app aplica las migraciones pendientes y sirve la API en `/api/v1` y la app en el resto de las rutas. Solo necesita `DATABASE_URL` y `APP_PASSWORD` (y `PORT` si el hosting lo exige).
 
 ## CI
 
@@ -90,6 +101,7 @@ La API lee variables de entorno (ver `.env.example`):
 | -------------- | ------------------------------------------------------------- |
 | `PORT`         | `8080`                                                        |
 | `DATABASE_URL` | `postgres://flota:flota@localhost:5433/flota?sslmode=disable` |
+| `APP_PASSWORD` | sin valor; obligatoria la primera vez (ver [Acceso](#acceso))    |
 
 ## Estructura
 
@@ -99,13 +111,17 @@ backend/
   cmd/migrate/       # aplica las migraciones
   db/migrations/     # migraciones SQL (goose)
   db/queries/        # consultas SQL para sqlc
+  internal/acceso/   # contraseña y sesiones
   internal/config/   # configuración por variables de entorno
   internal/database/ # conexión y migraciones
   internal/db/       # código generado por sqlc
+  internal/respuesta/ # respuestas JSON de la API
   internal/servidor/ # rutas HTTP (/api/v1) y la app embebida
   web/               # embebe el build del frontend (web/dist)
 frontend/
   public/            # manifest, íconos y favicon
+  src/acceso/        # control de sesión y botón de cerrar sesión
+  src/api/           # llamadas a la API
   src/components/ui/     # componentes base (Card, Chip, Button)
   src/components/layout/ # navegación y estructura común
   src/pages/         # una página por sección

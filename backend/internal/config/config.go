@@ -11,6 +11,9 @@ type Config struct {
 	Addr string
 	// DatabaseURL is the PostgreSQL connection string (DATABASE_URL).
 	DatabaseURL string
+	// AppPassword is the shared password that opens the app (APP_PASSWORD).
+	// Empty keeps the one already stored in the database.
+	AppPassword string
 }
 
 // Load builds a Config from the environment, falling back to local
@@ -19,6 +22,7 @@ func Load() Config {
 	return Config{
 		Addr:        ":" + getenv("PORT", "8080"),
 		DatabaseURL: getenv("DATABASE_URL", defaultDatabaseURL),
+		AppPassword: os.Getenv("APP_PASSWORD"),
 	}
 }
 

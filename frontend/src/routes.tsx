@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import { RequiereSesion } from "./acceso/RequiereSesion";
 import { AppLayout } from "./components/layout/AppLayout";
 import Cargar from "./pages/Cargar";
 import Flota from "./pages/Flota";
@@ -8,13 +9,18 @@ import Vencimientos from "./pages/Vencimientos";
 
 export const routes: RouteObject[] = [
   {
-    element: <AppLayout />,
+    element: <RequiereSesion />,
     children: [
-      { index: true, element: <Inicio /> },
-      { path: "flota", element: <Flota /> },
-      { path: "cargar", element: <Cargar /> },
-      { path: "vencimientos", element: <Vencimientos /> },
-      { path: "*", element: <NoEncontrada /> },
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <Inicio /> },
+          { path: "flota", element: <Flota /> },
+          { path: "cargar", element: <Cargar /> },
+          { path: "vencimientos", element: <Vencimientos /> },
+          { path: "*", element: <NoEncontrada /> },
+        ],
+      },
     ],
   },
 ];
