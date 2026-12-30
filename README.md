@@ -66,6 +66,9 @@ Sin `make`:
 - Se entra con una contraseña única, la de la variable `APP_PASSWORD`. Al arrancar, la API guarda su hash (bcrypt) en la tabla `configuracion`.
 - **Para cambiar la contraseña:** cambiá `APP_PASSWORD` y reiniciá la API. Se cierran todas las sesiones abiertas.
 - La primera vez, sin `APP_PASSWORD` la API no arranca. Después, si falta, sigue valiendo la contraseña guardada.
+- La contraseña puede tener hasta 72 bytes (límite de bcrypt); con una más larga la API no arranca. En producción usá una larga y difícil de adivinar.
+- Después de 10 contraseñas incorrectas desde la misma conexión, el login se bloquea para esa conexión hasta que pasen 15 minutos desde la primera. El conteo está en memoria: se pierde al reiniciar la API.
+- **Si la app corre detrás de un proxy** (lo habitual en un hosting), definí `TRUSTED_PROXIES` con la cantidad de proxies que agregan la dirección del cliente a `X-Forwarded-For`, casi siempre `1`. Con `0`, todos los usuarios compartirían el mismo conteo; con un número de más, se podría esquivar el límite.
 - La sesión dura 180 días en cada dispositivo (cookie `HttpOnly`, `Secure` y `SameSite=Lax`). En la base solo se guarda el hash del token.
 - Todo lo que está bajo `/api` responde 401 sin sesión, salvo `GET /api/v1/salud` y `POST /api/v1/auth/login`. Los endpoints nuevos van dentro del grupo con sesión en `internal/servidor/router.go`.
 - En el frontend, las llamadas a la API se hacen con `api()` de `src/api/cliente.ts`: si la sesión se cerró, la app vuelve sola al login.
@@ -83,7 +86,7 @@ docker build -t flota-guilhebe .
 docker run -p 8080:8080 -e DATABASE_URL=postgres://usuario:clave@host:5432/base -e APP_PASSWORD=contraseña flota-guilhebe
 ```
 
-Al arrancar, la app aplica las migraciones pendientes y sirve la API en `/api/v1` y la app en el resto de las rutas. Solo necesita `DATABASE_URL` y `APP_PASSWORD` (y `PORT` si el hosting lo exige).
+Al arrancar, la app aplica las migraciones pendientes y sirve la API en `/api/v1` y la app en el resto de las rutas. Necesita `DATABASE_URL` y `APP_PASSWORD`, `TRUSTED_PROXIES` si hay un proxy adelante (ver [Acceso](#acceso)) y `PORT` si el hosting lo exige.
 
 ## CI
 
@@ -102,6 +105,7 @@ La API lee variables de entorno (ver `.env.example`):
 | `PORT`         | `8080`                                                        |
 | `DATABASE_URL` | `postgres://flota:flota@localhost:5433/flota?sslmode=disable` |
 | `APP_PASSWORD` | sin valor; obligatoria la primera vez (ver [Acceso](#acceso))    |
+| `TRUSTED_PROXIES` | `0` (ver [Acceso](#acceso)) |
 
 ## Estructura
 

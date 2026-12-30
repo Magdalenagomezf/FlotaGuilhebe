@@ -64,7 +64,7 @@ func countSesiones(t *testing.T, pool *pgxpool.Pool) int {
 func TestLoginAndLogout(t *testing.T) {
 	s, pool := setup(t)
 	configurar(t, s, password)
-	h := servidor.NewRouter(fstest.MapFS{}, acceso.NewHandler(s))
+	h := servidor.NewRouter(fstest.MapFS{}, acceso.NewHandler(s, 0))
 
 	rec := request(h, "POST", "/api/v1/auth/login", `{"password":"`+password+`"}`)
 	if rec.Code != http.StatusNoContent {
@@ -114,7 +114,7 @@ func TestLoginAndLogout(t *testing.T) {
 func TestLoginRejects(t *testing.T) {
 	s, pool := setup(t)
 	configurar(t, s, password)
-	h := servidor.NewRouter(fstest.MapFS{}, acceso.NewHandler(s))
+	h := servidor.NewRouter(fstest.MapFS{}, acceso.NewHandler(s, 0))
 
 	tests := []struct {
 		name, body string
@@ -145,7 +145,7 @@ func TestLoginRejects(t *testing.T) {
 func TestExpiredOrUnknownSessionIsRejected(t *testing.T) {
 	s, pool := setup(t)
 	configurar(t, s, password)
-	h := servidor.NewRouter(fstest.MapFS{}, acceso.NewHandler(s))
+	h := servidor.NewRouter(fstest.MapFS{}, acceso.NewHandler(s, 0))
 	token, err := s.Entrar(context.Background(), password)
 	if err != nil {
 		t.Fatalf("Entrar: %v", err)

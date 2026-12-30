@@ -31,6 +31,14 @@
   --color-warning-700: #7e4200; /* text */
 
   --radius-card: 1.5rem;
+
+  /* Loading messages: appear only after half a second, so fast loads do not flash. */
+  --animate-late: late 0s 500ms both;
+  @keyframes late {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {

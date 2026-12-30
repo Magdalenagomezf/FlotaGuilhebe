@@ -5,12 +5,19 @@ import { Logo } from "../components/layout/Logo";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 
-type Problema = "password" | "conexion";
+type Problema = "password" | "espera" | "conexion";
 
 const mensajes: Record<Problema, string> = {
   password: "Contraseña incorrecta. Probá de nuevo.",
+  espera: "Demasiados intentos. Probá de nuevo en unos minutos.",
   conexion: "No pudimos conectar con la app. Probá de nuevo en un rato.",
 };
+
+function problemaDe(err: unknown): Problema {
+  if (err instanceof ApiError && err.status === 401) return "password";
+  if (err instanceof ApiError && err.status === 429) return "espera";
+  return "conexion";
+}
 
 export default function Login({ onEntrar }: { onEntrar: () => void }) {
   const [password, setPassword] = useState("");
@@ -25,7 +32,7 @@ export default function Login({ onEntrar }: { onEntrar: () => void }) {
       await login(password);
       onEntrar();
     } catch (err) {
-      setProblema(err instanceof ApiError && err.status === 401 ? "password" : "conexion");
+      setProblema(problemaDe(err));
       setEnviando(false);
     }
   }

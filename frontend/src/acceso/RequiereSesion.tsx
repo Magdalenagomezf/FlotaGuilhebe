@@ -29,7 +29,13 @@ export function RequiereSesion() {
 
   switch (estado) {
     case "consultando":
-      return null;
+      return (
+        <div className="grid min-h-dvh place-content-center p-5">
+          <p role="status" className="animate-late text-lg text-muted">
+            Cargando…
+          </p>
+        </div>
+      );
     case "abierta":
       return <Outlet />;
     case "cerrada":
