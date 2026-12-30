@@ -1,4 +1,5 @@
 import { NavLink } from "react-router";
+import { CerrarSesion } from "../../acceso/CerrarSesion";
 import { Logo } from "./Logo";
 import { sections } from "./sections";
 
@@ -33,6 +34,7 @@ export function Sidebar() {
           <CargarIcon aria-hidden className="size-5" strokeWidth={2} />
           Cargar trabajo
         </NavLink>
+        <CerrarSesion className="mt-4 border-t border-line pt-4" />
       </nav>
     </aside>
   );

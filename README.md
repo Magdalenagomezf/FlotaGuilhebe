@@ -68,6 +68,7 @@ Sin `make`:
 - La primera vez, sin `APP_PASSWORD` la API no arranca. Después, si falta, sigue valiendo la contraseña guardada.
 - La sesión dura 180 días en cada dispositivo (cookie `HttpOnly`, `Secure` y `SameSite=Lax`). En la base solo se guarda el hash del token.
 - Todo lo que está bajo `/api` responde 401 sin sesión, salvo `GET /api/v1/salud` y `POST /api/v1/auth/login`. Los endpoints nuevos van dentro del grupo con sesión en `internal/servidor/router.go`.
+- En el frontend, las llamadas a la API se hacen con `api()` de `src/api/cliente.ts`: si la sesión se cerró, la app vuelve sola al login.
 
 ## Tests
 
@@ -119,6 +120,8 @@ backend/
   web/               # embebe el build del frontend (web/dist)
 frontend/
   public/            # manifest, íconos y favicon
+  src/acceso/        # control de sesión y botón de cerrar sesión
+  src/api/           # llamadas a la API
   src/components/ui/     # componentes base (Card, Chip, Button)
   src/components/layout/ # navegación y estructura común
   src/pages/         # una página por sección
