@@ -1,3 +1,5 @@
+# Password to enter the app in local development only.
+APP_PASSWORD ?= flota
 TEST_DATABASE_URL ?= postgres://flota:flota@localhost:5433/postgres?sslmode=disable
 
 .PHONY: help db db-down migrate migrate-down migrate-status sqlc lint dev-back dev-front test build docker
@@ -27,7 +29,7 @@ lint: ## Lint the Go code (runs golangci-lint in Docker)
 	docker run --rm -v "$(CURDIR)/backend:/app" -w /app golangci/golangci-lint:v2.16.0 golangci-lint run ./...
 
 dev-back: ## Run the Go API on :8080
-	cd backend && go run ./cmd/server
+	cd backend && APP_PASSWORD="$(APP_PASSWORD)" go run ./cmd/server
 
 dev-front: ## Run Vite with hot reload on :5173 (proxies /api to :8080)
 	cd frontend && npm run dev

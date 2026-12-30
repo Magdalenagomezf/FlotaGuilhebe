@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Magdalenagomezf/FlotaGuilhebe/backend/internal/acceso"
 	"github.com/Magdalenagomezf/FlotaGuilhebe/backend/internal/config"
 	"github.com/Magdalenagomezf/FlotaGuilhebe/backend/internal/database"
 	"github.com/Magdalenagomezf/FlotaGuilhebe/backend/internal/servidor"
@@ -34,17 +35,20 @@ func run() error {
 	if err := database.Migrate(ctx, cfg.DatabaseURL); err != nil {
 		return err
 	}
-	// For now the pool only proves the database answers before we start listening;
-	// the domain handlers will receive it as they are added (Sprint 1 onwards).
 	pool, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
+	sesiones := acceso.NewServicio(pool)
+	if err := sesiones.ConfigurarPassword(ctx, cfg.AppPassword); err != nil {
+		return err
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           servidor.NewRouter(web.Files()),
+		Handler:           servidor.NewRouter(web.Files(), acceso.NewHandler(sesiones)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

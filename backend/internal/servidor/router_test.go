@@ -1,13 +1,16 @@
 package servidor_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
 
+	"github.com/Magdalenagomezf/FlotaGuilhebe/backend/internal/acceso"
 	"github.com/Magdalenagomezf/FlotaGuilhebe/backend/internal/servidor"
 )
 
@@ -18,15 +21,28 @@ var spa = fstest.MapFS{
 	"manifest.webmanifest": {Data: []byte(`{"name":"Flota"}`)},
 }
 
+// fakeSesiones answers every session check with a fixed result.
+type fakeSesiones struct{ abierta bool }
+
+func (f fakeSesiones) Entrar(context.Context, string) (string, error) { return "token", nil }
+func (f fakeSesiones) Vigente(context.Context, string) (bool, error)  { return f.abierta, nil }
+func (f fakeSesiones) Cerrar(context.Context, string) error           { return nil }
+
+func newRouter(web fs.FS, sesionAbierta bool) http.Handler {
+	return servidor.NewRouter(web, acceso.NewHandler(fakeSesiones{sesionAbierta}))
+}
+
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req.AddCookie(&http.Cookie{Name: "sesion", Value: "token"})
+	h.ServeHTTP(rec, req)
 	return rec
 }
 
 func TestSalud(t *testing.T) {
-	rec := get(t, servidor.NewRouter(spa), "/api/v1/salud")
+	rec := get(t, newRouter(spa, true), "/api/v1/salud")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -46,7 +62,7 @@ func TestSalud(t *testing.T) {
 func TestUnknownAPIRouteReturns404(t *testing.T) {
 	for _, path := range []string{"/api/v1/no-existe", "/api/v2/salud", "/api"} {
 		t.Run(path, func(t *testing.T) {
-			rec := get(t, servidor.NewRouter(spa), path)
+			rec := get(t, newRouter(spa, true), path)
 
 			if rec.Code != http.StatusNotFound {
 				t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
@@ -71,7 +87,7 @@ func TestServesFrontend(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rec := get(t, servidor.NewRouter(spa), tt.path)
+			rec := get(t, newRouter(spa, true), tt.path)
 
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -89,7 +105,7 @@ func TestServesFrontend(t *testing.T) {
 
 func TestWithoutBuiltFrontend(t *testing.T) {
 	// In local development the frontend runs on Vite, so nothing is embedded.
-	rec := get(t, servidor.NewRouter(fstest.MapFS{}), "/")
+	rec := get(t, newRouter(fstest.MapFS{}, true), "/")
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
@@ -101,7 +117,7 @@ func TestHeadRequestsAreAnswered(t *testing.T) {
 	for _, path := range []string{"/api/v1/salud", "/", "/assets/index-abc.js"} {
 		t.Run(path, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			servidor.NewRouter(spa).ServeHTTP(rec, httptest.NewRequest(http.MethodHead, path, nil))
+			newRouter(spa, true).ServeHTTP(rec, httptest.NewRequest(http.MethodHead, path, nil))
 			if rec.Code != http.StatusOK {
 				t.Fatalf("HEAD %s status = %d, want %d", path, rec.Code, http.StatusOK)
 			}
@@ -111,7 +127,7 @@ func TestHeadRequestsAreAnswered(t *testing.T) {
 
 func TestManifestContentType(t *testing.T) {
 	// Browsers need the right type to treat the app as installable (PWA).
-	rec := get(t, servidor.NewRouter(spa), "/manifest.webmanifest")
+	rec := get(t, newRouter(spa, true), "/manifest.webmanifest")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -124,12 +140,49 @@ func TestManifestContentType(t *testing.T) {
 func TestMissingAssetReturns404(t *testing.T) {
 	// After a redeploy, a page from the previous build may ask for an old hashed
 	// file. Answering with index.html would make the browser parse HTML as JS.
-	rec := get(t, servidor.NewRouter(spa), "/assets/index-old.js")
+	rec := get(t, newRouter(spa, true), "/assets/index-old.js")
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
 	}
 	if body := rec.Body.String(); body == "<html>app</html>" {
 		t.Errorf("missing asset must not fall back to the app")
+	}
+}
+
+func TestAPIWithoutSessionReturns401(t *testing.T) {
+	for _, path := range []string{"/api", "/api/v1", "/api/v1/auth/sesion", "/api/v1/camiones", "/api/v2/salud"} {
+		t.Run(path, func(t *testing.T) {
+			rec := get(t, newRouter(spa, false), path)
+			if rec.Code != http.StatusUnauthorized {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+			}
+		})
+	}
+}
+
+func TestPublicPathsWorkWithoutSession(t *testing.T) {
+	// The hosting checks salud, and the app itself has to load to show the login.
+	for _, path := range []string{"/api/v1/salud", "/", "/flota", "/assets/index-abc.js"} {
+		t.Run(path, func(t *testing.T) {
+			rec := get(t, newRouter(spa, false), path)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+			}
+		})
+	}
+}
+
+func TestWrongMethodNeedsSessionToo(t *testing.T) {
+	for _, tt := range []struct {
+		sesionAbierta bool
+		want          int
+	}{{false, http.StatusUnauthorized}, {true, http.StatusMethodNotAllowed}} {
+		for _, path := range []string{"/api/v1/auth/login", "/api/v1/auth/logout"} {
+			rec := get(t, newRouter(spa, tt.sesionAbierta), path)
+			if rec.Code != tt.want {
+				t.Errorf("GET %s with session %v: status = %d, want %d", path, tt.sesionAbierta, rec.Code, tt.want)
+			}
+		}
 	}
 }
